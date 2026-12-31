@@ -10,14 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # The verifier depends on the sibling SDK via file:../bountixx-rush-sdk.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: bountixx-rush-verifier
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: BOUNTIXX/bountixx-rush-sdk
           path: bountixx-rush-sdk
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Build SDK
