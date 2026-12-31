@@ -1,6 +1,19 @@
+<div align="center">
+
+<img src=".github/assets/logo.png" alt="Bountixx logo" width="145" />
+
 # Bountixx Rush Verifier
 
+The service that signs who won and tells the vault to pay them.
+
 [![CI](https://github.com/BOUNTIXX/bountixx-rush-verifier/actions/workflows/ci.yml/badge.svg)](https://github.com/BOUNTIXX/bountixx-rush-verifier/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet_only-7C5CFF.svg)](https://github.com/BOUNTIXX/bountixx-rush-contracts/blob/main/docs/TESTNET_RELEASE_2026-12-31.md)
+[![Telegram](https://img.shields.io/badge/Telegram-@cjstixx12-26A5E4.svg)](https://t.me/cjstixx12)
+
+<a href="https://github.com/BOUNTIXX/bountixx-app">App</a> · <a href="https://github.com/BOUNTIXX/bountixx-rush-contracts">Contracts</a> · <a href="https://github.com/BOUNTIXX/bountixx-rush-sdk">SDK</a> · <b>Verifier</b> · <a href="https://github.com/BOUNTIXX/bountixx-app/blob/main/docs/SUMMARY.md">Guide</a>
+
+</div>
 
 The service that stands between a finished Bountixx challenge and its prize. It signs
 who won, and then tells the vault on Stellar Testnet to pay that person.
@@ -49,6 +62,9 @@ The tests need no keys and no network. To run the service, fill in the settings 
 | `src/http.ts` | The routes above |
 | `src/runtime.ts` | Reads the settings and connects the parts |
 
+The [app README](https://github.com/BOUNTIXX/bountixx-app#how-the-parts-connect) has a picture of how the four
+repositories connect.
+
 ## The other repositories
 
 | Repository | What it does |
@@ -58,4 +74,25 @@ The tests need no keys and no network. To run the service, fill in the settings 
 | [bountixx-rush-verifier](https://github.com/BOUNTIXX/bountixx-rush-verifier) | Signs the result and tells the vault to pay |
 | [bountixx-rush-sdk](https://github.com/BOUNTIXX/bountixx-rush-sdk) | Shared types, hashing and checks for all three, and for other sites |
 
-Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). MIT licensed.
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first, then pick an open issue. Ask on the issue
+before starting if anything is unclear. Everyone follows the
+[code of conduct](CODE_OF_CONDUCT.md).
+
+## Maintainer
+
+| Name | GitHub | Contact |
+| --- | --- | --- |
+| cjay | [@Cjay-Cyber-2](https://github.com/Cjay-Cyber-2) | Telegram [@cjstixx12](https://t.me/cjstixx12) |
+
+[![Contributors](https://contrib.rocks/image?repo=BOUNTIXX/bountixx-rush-verifier)](https://github.com/BOUNTIXX/bountixx-rush-verifier/graphs/contributors)
+
+## Security
+
+Not audited, and Stellar Testnet only. Report a problem privately, as
+[SECURITY.md](SECURITY.md) explains.
+
+## Licence
+
+[MIT](LICENSE)
