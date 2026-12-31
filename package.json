@@ -11,10 +11,14 @@
   },
   "dependencies": {
     "@bountixx/rush-sdk": "file:../bountixx-rush-sdk",
-    "@neondatabase/serverless": "^1.2.0"
+    "@neondatabase/serverless": "^1.2.0",
+    "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {
     "@types/node": "^22.15.2",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "axios": "1.22.0"
   }
 }

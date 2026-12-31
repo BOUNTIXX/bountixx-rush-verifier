@@ -5,6 +5,8 @@ import {
   IdempotencyConflictError,
   type AttestResultRequest,
 } from "./service.js";
+import { ResultValidationError } from "./attestation.js";
+import { SettlementRequestError, type SettlementOutcome } from "./settlement.js";
 
 export interface HttpAttestationService {
   attest(request: AttestResultRequest): Promise<{
@@ -17,6 +19,8 @@ export interface VerifierHttpOptions {
   /** A high-entropy deployment secret shared only with the trusted app backend. */
   sharedSecret: string;
   service: HttpAttestationService;
+  /** Pays attested winners. Without it, `POST /v1/settlements` answers 503. */
+  settlement?: { settle(input: unknown): Promise<SettlementOutcome> };
   maxBodyBytes?: number;
 }
 
@@ -79,7 +83,7 @@ export function createVerifierHttpServer(options: VerifierHttpOptions): Server {
       return;
     }
 
-    if (request.method !== "POST" || url.pathname !== "/v1/attestations") {
+    if (request.method !== "POST" || (url.pathname !== "/v1/attestations" && url.pathname !== "/v1/settlements")) {
       writeJson(response, 404, { error: "Not found." });
       return;
     }
@@ -94,6 +98,14 @@ export function createVerifierHttpServer(options: VerifierHttpOptions): Server {
 
     try {
       const body = await readJson(request, maxBodyBytes);
+      if (url.pathname === "/v1/settlements") {
+        if (!options.settlement) {
+          writeJson(response, 503, { error: "On-chain settlement is not configured." });
+          return;
+        }
+        writeJson(response, 200, await options.settlement.settle(body));
+        return;
+      }
       const result = await options.service.attest(body as AttestResultRequest);
       writeJson(response, 200, result);
     } catch (error) {
@@ -105,12 +117,12 @@ export function createVerifierHttpServer(options: VerifierHttpOptions): Server {
         writeJson(response, 409, { error: error.message });
         return;
       }
-      if (error instanceof AttestationRequestError) {
+      if (error instanceof AttestationRequestError || error instanceof ResultValidationError || error instanceof SettlementRequestError) {
         writeJson(response, 400, { error: error.message });
         return;
       }
-      console.error("[verifier/http] unexpected attestation error", error);
-      writeJson(response, 500, { error: "The verifier could not attest this result." });
+      console.error(`[verifier/http] ${url.pathname} failed`, error);
+      writeJson(response, 500, { error: "The verifier could not complete this request." });
     }
   });
 }

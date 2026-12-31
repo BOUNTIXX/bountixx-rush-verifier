@@ -1,4 +1,4 @@
-import { createPrivateKey, type KeyObject } from "node:crypto";
+import { createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import type { ResultAttestation, RushManifest } from "@bountixx/rush-sdk";
 import { createVerifierHttpServer, type VerifierHttpOptions } from "./http.js";
@@ -7,6 +7,8 @@ import {
   type IdempotencyStore,
   type LockedManifestReader,
 } from "./service.js";
+import { createSettlementService } from "./settlement.js";
+import { createStellarVaultGateway } from "./stellar.js";
 
 type StoredRow = {
   fingerprint: string;
@@ -103,24 +105,48 @@ export type VerifierRuntime = {
   close(): Promise<void>;
 };
 
+const DEFAULT_TESTNET_RPC = "https://soroban-testnet.stellar.org";
+
+/** Settlement is optional: a verifier without a Stellar signer only signs Proof Marks. */
+function settlementFromEnvironment(manifestReader: LockedManifestReader, privateKey: KeyObject, verifierKeyId: string) {
+  const signerSecret = process.env.RUSH_VERIFIER_STELLAR_SECRET?.trim();
+  if (!signerSecret) return undefined;
+  return createSettlementService({
+    manifestReader,
+    verifierKeyId,
+    publicKey: createPublicKey(privateKey),
+    gateway: createStellarVaultGateway({
+      signerSecret,
+      vaultId: requireEnvironment("RUSH_VAULT_TESTNET_ID"),
+      rpcUrl: process.env.RUSH_STELLAR_RPC_URL?.trim() || DEFAULT_TESTNET_RPC,
+    }),
+  });
+}
+
 /** Creates the production adapter with deployment-managed secrets and durable storage. */
 export function createVerifierRuntimeFromEnvironment(): VerifierRuntime {
-  const privateKey: KeyObject = createPrivateKey(requireEnvironment("RUSH_VERIFIER_PRIVATE_KEY_PEM"));
+  const privateKey: KeyObject = createPrivateKey(
+    // Many dashboards store a multi-line key on one line with written-out "\\n"s.
+    requireEnvironment("RUSH_VERIFIER_PRIVATE_KEY_PEM").replaceAll("\\n", "\n"),
+  );
   if (privateKey.asymmetricKeyType !== "ed25519") {
     throw new Error("RUSH_VERIFIER_PRIVATE_KEY_PEM must be an Ed25519 private key.");
   }
+  const verifierKeyId = requireEnvironment("RUSH_VERIFIER_KEY_ID");
+  const manifestReader = createRemoteManifestReader({
+    baseUrl: requireEnvironment("RUSH_MANIFEST_READER_URL"),
+    sharedSecret: requireEnvironment("RUSH_MANIFEST_READER_SECRET"),
+  });
   const service = createAttestationService({
     privateKey,
-    verifierKeyId: requireEnvironment("RUSH_VERIFIER_KEY_ID"),
+    verifierKeyId,
     idempotencyStore: createNeonIdempotencyStore(requireEnvironment("RUSH_VERIFIER_DATABASE_URL")),
-    manifestReader: createRemoteManifestReader({
-      baseUrl: requireEnvironment("RUSH_MANIFEST_READER_URL"),
-      sharedSecret: requireEnvironment("RUSH_MANIFEST_READER_SECRET"),
-    }),
+    manifestReader,
   });
   const httpOptions: VerifierHttpOptions = {
     sharedSecret: requireEnvironment("RUSH_VERIFIER_SHARED_SECRET"),
     service,
+    settlement: settlementFromEnvironment(manifestReader, privateKey, verifierKeyId),
   };
   const server = createVerifierHttpServer(httpOptions);
   return {

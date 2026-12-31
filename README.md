@@ -1,28 +1,61 @@
 # Bountixx Rush Verifier
 
-The deterministic scoring and result-attestation service for Community Rush.
+[![CI](https://github.com/BOUNTIXX/bountixx-rush-verifier/actions/workflows/ci.yml/badge.svg)](https://github.com/BOUNTIXX/bountixx-rush-verifier/actions/workflows/ci.yml)
 
-## Responsibilities
+The service that stands between a finished Bountixx challenge and its prize. It signs
+who won, and then tells the vault on Stellar Testnet to pay that person.
 
-- Validate a locked challenge manifest.
-- Run objective scoring adapters for supported challenge types.
-- Produce replay-safe, signed result attestations.
-- Expose proof data for the Bountixx app and Rush SDK.
+## What it does
 
-## Current boundary
+1. **Signs results.** The Bountixx app sends a finished result. The verifier fetches the
+   locked rules itself, checks that the result belongs to them, and signs a Proof Mark
+   with its Ed25519 key. The same request always gets the same signature.
+2. **Pays winners.** Given one of its own Proof Marks, it checks that the vault holds the
+   exact published prize, in real Testnet XLM, for the same rules, and then submits one
+   `settle` call. The vault can only pay once, so asking twice is safe.
 
-`src/service.ts` is the transport-agnostic attestation boundary. `src/http.ts`
-adds a deliberately small HTTP adapter: `GET /health` and authenticated
-`POST /v1/attestations`. It only signs results for a matching locked manifest.
-It does not load credentials, open a port by itself, or place signing material
-in a client.
+It never holds the prize and never sees a player's or sponsor's wallet key.
 
-The HTTP adapter takes an injected service. `src/runtime.ts` also provides the
-production composition: a private app-backed locked-manifest reader and a
-durable Neon/PostgreSQL idempotency table. Start it with `npm run build` then
-`npm start` after supplying the environment documented in `.env.example`.
-The app must expose its verifier-only manifest endpoint with the same
-`RUSH_MANIFEST_READER_SECRET`. `createInMemoryIdempotencyStore()` remains only
-for tests/local development.
+| Route | Who may call it | Result |
+| --- | --- | --- |
+| `GET /health` | anyone | `200` when the service is up |
+| `POST /v1/attestations` | the app, with the shared secret | A signed Proof Mark |
+| `POST /v1/settlements` | the app, with the shared secret | `settled`, `unfunded`, `refunded` or `expired` |
 
-This service does not custody funds. Soroban contracts own the settlement boundary. Read `PROJECT_CONTEXT.md` before contributing.
+## Run it
+
+```bash
+git clone https://github.com/BOUNTIXX/bountixx-rush-sdk.git
+git clone https://github.com/BOUNTIXX/bountixx-rush-verifier.git
+(cd bountixx-rush-sdk && npm ci && npm run build)
+cd bountixx-rush-verifier
+npm ci
+npm test
+```
+
+The tests need no keys and no network. To run the service, fill in the settings in
+`.env.example` and use `npm run build` and `npm start`.
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers a real deployment, and
+[docs/SECURITY.md](docs/SECURITY.md) covers what it trusts and refuses.
+
+## Where things are
+
+| File | Job |
+| --- | --- |
+| `src/attestation.ts` | Validates a result and signs it |
+| `src/service.ts` | One signature per request, even after a retry |
+| `src/settlement.ts` | Every check before a payout |
+| `src/stellar.ts` | The only file that talks to Stellar |
+| `src/http.ts` | The routes above |
+| `src/runtime.ts` | Reads the settings and connects the parts |
+
+## The other repositories
+
+| Repository | What it does |
+| --- | --- |
+| [bountixx-app](https://github.com/BOUNTIXX/bountixx-app) | The website: live Arenas, Community Rush pages, prize funding |
+| [bountixx-rush-contracts](https://github.com/BOUNTIXX/bountixx-rush-contracts) | The Soroban vault that holds and pays a prize |
+| [bountixx-rush-verifier](https://github.com/BOUNTIXX/bountixx-rush-verifier) | Signs the result and tells the vault to pay |
+| [bountixx-rush-sdk](https://github.com/BOUNTIXX/bountixx-rush-sdk) | Shared types, hashing and checks for all three, and for other sites |
+
+Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). MIT licensed.

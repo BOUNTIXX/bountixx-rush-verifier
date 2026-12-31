@@ -24,10 +24,10 @@ exists only for tests and local development.
 
 ## HTTP boundary
 
-`createVerifierHttpServer()` exposes only `GET /health` and
-`POST /v1/attestations`. The attestation endpoint requires an exact Bearer
-secret supplied by the private app backend, requires JSON, limits request size,
-and returns `Cache-Control: no-store`. It is not a public browser endpoint.
+`createVerifierHttpServer()` exposes only `GET /health`,
+`POST /v1/attestations` and `POST /v1/settlements`. Both `POST` routes require an exact Bearer
+secret supplied by the private app backend, require JSON, limit request size,
+and return `Cache-Control: no-store`. They are not public browser endpoints.
 
 `src/runtime.ts` is the default production composition. It reads an Ed25519 key
 from `RUSH_VERIFIER_PRIVATE_KEY_PEM`, fetches an immutable manifest through the
@@ -38,3 +38,18 @@ Run the service on private networking or behind an authenticated
 service-to-service gateway, rotate `RUSH_VERIFIER_SHARED_SECRET` separately
 from the verifier signing key and `RUSH_MANIFEST_READER_SECRET`, and log request
 IDs without logging signatures, winner addresses, or Bearer secrets.
+
+## Payouts
+
+`POST /v1/settlements` accepts one thing: a Proof Mark that this verifier signed. The
+caller cannot choose a winner, an amount or a vault. Before it submits anything, the
+service checks its own signature, the winner's address, the locked manifest, and that
+the vault record has the same rules hash, native Testnet XLM, the exact published
+amount, this verifier, and a deadline that has not passed.
+
+The Stellar key can authorize `settle` for campaigns that name it as verifier. It
+cannot refund, change the vault, or touch a prize twice. Anyone who steals it could pay
+funded prizes to the wrong person until those campaigns are settled, refunded or
+expired, so treat it like the signing key. If it leaks, rotate it with `set_verifier`
+and tell the sponsors of open campaigns. Keep only a little test XLM in the account,
+because it needs to pay network fees and nothing else.
