@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://t.me/cjstixx12
+    about: Message the maintainer on Telegram.
+  - name: Report a security problem
+    url: https://github.com/BOUNTIXX/bountixx-rush-verifier/blob/main/SECURITY.md
+    about: Please report these privately, not in an issue.
