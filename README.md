@@ -35,7 +35,7 @@ It never holds the prize and never sees a player's or sponsor's wallet key.
 | `POST /v1/attestations` | the app, with the shared secret | A signed Proof Mark |
 | `POST /v1/settlements` | the app, with the shared secret | `settled`, `unfunded`, `refunded` or `expired` |
 
-## Run it
+## Quick start
 
 ```bash
 git clone https://github.com/BOUNTIXX/bountixx-rush-sdk.git
